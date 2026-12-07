@@ -1,0 +1,45 @@
+# GitHub'a her kod yüklendiğinde APK'yı bulutta derler ve
+# "Releases" sayfasına indirilebilir dosya olarak koyar.
+name: APK Derle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Android SDK paketleri
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Deneme APK'sını derle
+        run: gradle :androidApp:assembleDebug --no-daemon
+
+      - name: APK'yı Releases sayfasına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ETIKET="surum-${{ github.run_number }}"
+          DOSYA="OzBereketBal-${ETIKET}.apk"
+          cp androidApp/build/outputs/apk/debug/androidApp-debug.apk "$DOSYA"
+          gh release create "$ETIKET" "$DOSYA" \
+            --title "Öz Bereket Bal deneme sürümü ${{ github.run_number }}" \
+            --notes "Telefondan bu sayfayı açıp APK dosyasına dokunun ve kurun."

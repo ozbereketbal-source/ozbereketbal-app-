@@ -1,0 +1,11 @@
+# Derleme çıktıları
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# Yayın imzası: asla paylaşmayın
+keystore.properties
+*.jks
+*.keystore
+!androidApp/debug.keystore
