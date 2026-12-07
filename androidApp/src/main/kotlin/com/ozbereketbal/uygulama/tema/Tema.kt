@@ -18,10 +18,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ozbereketbal.uygulama.R
 
 @Immutable
 data class BalRenkTokens(
@@ -110,62 +112,66 @@ private val BalKoyuSemasi = darkColorScheme(
     onError = Color(0xFF3A1004),
 )
 
+// Başlıklar: Fraunces (sıcak, yumuşak serif). Metinler: Plus Jakarta Sans (modern, okunaklı).
+// İkisi de SIL Open Font License ile ücretsiz; Türkçe karakterlerin tamamını içerir.
+private val Fraunces = FontFamily(
+    Font(R.font.fraunces_semibold, FontWeight.SemiBold),
+    Font(R.font.fraunces_bold, FontWeight.Bold),
+)
+
+private val Jakarta = FontFamily(
+    Font(R.font.jakarta_regular, FontWeight.Normal),
+    Font(R.font.jakarta_medium, FontWeight.Medium),
+    Font(R.font.jakarta_semibold, FontWeight.SemiBold),
+    Font(R.font.jakarta_bold, FontWeight.Bold),
+    Font(R.font.jakarta_extrabold, FontWeight.ExtraBold),
+)
+
+private fun baslik(boyut: Int, satir: Int, agirlik: FontWeight = FontWeight.SemiBold, aralik: Double = 0.0) = TextStyle(
+    fontFamily = Fraunces,
+    fontWeight = agirlik,
+    fontSize = boyut.sp,
+    lineHeight = satir.sp,
+    letterSpacing = aralik.sp,
+)
+
+private fun metin(boyut: Int, satir: Int, agirlik: FontWeight = FontWeight.Normal, aralik: Double = 0.0) = TextStyle(
+    fontFamily = Jakarta,
+    fontWeight = agirlik,
+    fontSize = boyut.sp,
+    lineHeight = satir.sp,
+    letterSpacing = aralik.sp,
+)
+
 private val BalTipografi = Typography(
-    displaySmall = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.5).sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 30.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
-        lineHeight = 26.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
+    displayLarge = baslik(52, 56, aralik = -1.0),
+    displayMedium = baslik(42, 46, aralik = -0.8),
+    displaySmall = baslik(35, 39, aralik = -0.6),
+    headlineLarge = baslik(30, 35, aralik = -0.4),
+    headlineMedium = baslik(26, 31, aralik = -0.3),
+    headlineSmall = baslik(23, 28, aralik = -0.2),
+    titleLarge = baslik(21, 26, aralik = -0.1),
+    titleMedium = metin(16, 22, FontWeight.Bold),
+    titleSmall = metin(14, 20, FontWeight.Bold),
+    bodyLarge = metin(16, 24),
+    bodyMedium = metin(14, 21),
+    bodySmall = metin(12, 17),
+    labelLarge = metin(14, 20, FontWeight.Bold, 0.1),
+    labelMedium = metin(12, 16, FontWeight.SemiBold, 0.2),
+    labelSmall = metin(11, 15, FontWeight.Bold, 0.8),
 )
 
 private val BalSekiller = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp),
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 @Composable
 fun OzbereketbalTema(
-    dinamikRenk: Boolean = true,
+    dinamikRenk: Boolean = false,
     koyuTema: Boolean = isSystemInDarkTheme(),
     icerik: @Composable () -> Unit,
 ) {

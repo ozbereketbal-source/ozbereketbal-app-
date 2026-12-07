@@ -49,3 +49,22 @@ fun numaraGorunumu(numara: String): String {
     if (r.length == 10) r = "0$r"
     return if (r.length == 11) "${r.substring(0, 4)} ${r.substring(4, 7)} ${r.substring(7, 9)} ${r.substring(9)}" else numara
 }
+
+/** Vitrin'deki küçük kargo kutusunun başlığı. */
+fun kargoKisaBaslik(magaza: MagazaBilgi): String = when {
+    magaza.kargoUcreti == 0.0 -> "Ücretsiz"
+    magaza.ucretsizKargoEsigi != null && magaza.kargoUcreti != null -> "Ücretsiz"
+    else -> "Hızlı Kargo"
+}
+
+/** Vitrin'deki küçük kargo kutusunun alt yazısı. */
+fun kargoKisaAlt(magaza: MagazaBilgi): String {
+    val ucret = magaza.kargoUcreti
+    val esik = magaza.ucretsizKargoEsigi
+    return when {
+        ucret == 0.0 -> "Tüm siparişlerde kargo"
+        ucret != null && esik != null -> "${SepetHesaplayici.tlBicimle(esik)} üzeri kargo"
+        ucret != null -> "Kargo ${SepetHesaplayici.tlBicimle(ucret)}"
+        else -> "Özenle paketlenir"
+    }
+}

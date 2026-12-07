@@ -1,9 +1,13 @@
 package com.ozbereketbal.uygulama.ekran
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,9 +53,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -58,6 +65,7 @@ import com.ozbereketbal.paylasilan.islem.SepetHesaplayici
 import com.ozbereketbal.paylasilan.model.MagazaBilgi
 import com.ozbereketbal.paylasilan.model.Urun
 import com.ozbereketbal.paylasilan.model.WhatsAppHat
+import com.ozbereketbal.uygulama.R
 import com.ozbereketbal.uygulama.durum.BalUiDurumu
 import com.ozbereketbal.uygulama.efekt.BalAkanKenar
 import com.ozbereketbal.uygulama.efekt.BalDamlasiButon
@@ -97,24 +105,29 @@ fun AnaEkran(
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 24.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = bal.balAltin.copy(alpha = 0.16f),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Hexagon,
-                            contentDescription = null,
-                            tint = bal.balAcik,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = "ŞEKER İLAVESİZ · ANALİZLİ HAM BAL",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = bal.balAcik,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Hexagon,
+                                contentDescription = null,
+                                tint = bal.balAcik,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = "ŞEKER İLAVESİZ · ANALİZLİ HAM BAL",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = bal.balAcik,
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(18.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -146,13 +159,10 @@ fun AnaEkran(
                             }
                         }
 
-                        BalKavanozuAnimasyonu(
-                            doluluk = 0.80f,
-                            balRenk = bal.balAltin,
-                            balAcikRenk = bal.balAcik,
+                        MarkaRozeti(
                             modifier = Modifier
-                                .weight(0.75f)
-                                .height(168.dp),
+                                .weight(0.85f)
+                                .aspectRatio(1f),
                         )
                     }
                 }
@@ -169,23 +179,30 @@ fun AnaEkran(
 
         // 2. Vaatler
         item {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                VaatSatiri(
+                VaatKutusu(
                     ikon = Icons.Rounded.Verified,
-                    baslik = "Şeker ilavesiz & laboratuvar analizli ham bal",
+                    baslik = "Analizli",
+                    alt = "Şeker ilavesiz ham bal",
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
-                VaatSatiri(
+                VaatKutusu(
                     ikon = Icons.Rounded.LocalShipping,
-                    baslik = kargoVaadiMetni(durum.katalog.magaza),
+                    baslik = kargoKisaBaslik(durum.katalog.magaza),
+                    alt = kargoKisaAlt(durum.katalog.magaza),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
-                VaatSatiri(
+                VaatKutusu(
                     ikon = Icons.Rounded.Shield,
-                    baslik = "Ödeme yalnızca iyzico ile Öde güvencesiyle",
+                    baslik = "Güvenli",
+                    alt = "iyzico ile ödeme",
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
         }
@@ -580,40 +597,75 @@ private fun IletisimSatiri(
 }
 
 @Composable
-private fun VaatSatiri(
+private fun MarkaRozeti(modifier: Modifier = Modifier) {
+    val bal = LocalBalRenkleri.current
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFFFFFBF0), Color(0xFFF7E3B5)),
+                ),
+            )
+            .border(3.dp, bal.balAltin, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.marka_logo),
+            contentDescription = "Öz Bereket Bal logosu",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+        )
+    }
+}
+
+@Composable
+private fun VaatKutusu(
     ikon: androidx.compose.ui.graphics.vector.ImageVector,
     baslik: String,
+    alt: String,
+    modifier: Modifier = Modifier,
 ) {
     val bal = LocalBalRenkleri.current
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, bal.balAltin.copy(alpha = 0.22f)),
+        modifier = modifier,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
-                    .background(bal.balAltin.copy(alpha = 0.22f)),
+                    .background(bal.balAltin.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = ikon,
                     contentDescription = null,
                     tint = bal.balKoyu,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = baslik,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = alt,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
     }

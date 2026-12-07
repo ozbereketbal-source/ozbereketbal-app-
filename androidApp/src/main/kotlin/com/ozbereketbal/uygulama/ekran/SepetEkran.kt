@@ -451,22 +451,20 @@ fun SepetEkran(
                         BalDamlasiButon(
                             onClick = onIyzicoOdemeBaslat,
                             enabled = !durum.odemeYukleniyor,
-                            renk = bal.iyzicoMavi,
-                            yaziRenk = Color.White,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             if (durum.odemeYukleniyor) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
-                                    color = Color.White,
+                                    color = Color(0xFF2B1A0B),
                                 )
                                 Spacer(Modifier.width(10.dp))
                             } else {
                                 Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                             }
-                            Text("iyzico ile Öde · ${SepetHesaplayici.tlBicimle(ozet.genelToplam)}")
+                            Text("Güvenli Öde · ${SepetHesaplayici.tlBicimle(ozet.genelToplam)}")
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -475,11 +473,11 @@ fun SepetEkran(
                             Icon(
                                 imageVector = Icons.Rounded.Shield,
                                 contentDescription = null,
-                                tint = bal.iyzicoMavi,
+                                tint = bal.balKoyu,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = "Ödeme yalnızca iyzico ile Öde üzerinden PCI-DSS güvencesiyle tamamlanır.",
+                                text = "Ödemeniz iyzico güvencesiyle, kart bilgileriniz bizde saklanmadan alınır.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
