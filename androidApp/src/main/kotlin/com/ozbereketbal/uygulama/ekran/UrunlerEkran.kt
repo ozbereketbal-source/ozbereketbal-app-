@@ -1,5 +1,18 @@
 package com.ozbereketbal.uygulama.ekran
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.background
@@ -70,6 +83,7 @@ import com.ozbereketbal.paylasilan.model.Urun
 import com.ozbereketbal.uygulama.durum.BalUiDurumu
 import com.ozbereketbal.uygulama.efekt.BalDamlasiButon
 import com.ozbereketbal.uygulama.efekt.BalKavanozuAnimasyonu
+import com.ozbereketbal.uygulama.efekt.BalGorsel
 import com.ozbereketbal.uygulama.tema.LocalBalRenkleri
 import kotlinx.coroutines.launch
 
@@ -79,18 +93,24 @@ fun UrunlerEkran(
     durum: BalUiDurumu,
     onSepeteEkle: (String, Int) -> Unit,
     modifier: Modifier = Modifier,
+    listeDurumu: LazyListState = rememberLazyListState(),
+    islenenOdak: Int = 0,
+    onOdakIslendi: (Int) -> Unit = {},
 ) {
     val bal = LocalBalRenkleri.current
     val urunler = durum.katalog.urunler
-    val listeDurumu = rememberLazyListState()
     val kapsam = rememberCoroutineScope()
     var acikGaleriOgesi by remember { mutableStateOf<GaleriOgesi?>(null) }
     var galeriFiltre by remember { mutableStateOf("tumu") }
 
-    LaunchedEffect(durum.seciliUrunId, urunler.size) {
+    // Vitrin'den bir ürüne dokunulduysa o ürüne bir kez kaydır; sekmeye
+    // sonradan dönüldüğünde kullanıcının kaldığı yer korunur.
+    LaunchedEffect(durum.urunOdakIstegi, urunler.size) {
+        if (durum.urunOdakIstegi == islenenOdak) return@LaunchedEffect
         val hedefId = durum.seciliUrunId ?: return@LaunchedEffect
         val idx = urunler.indexOfFirst { it.id == hedefId }
         if (idx >= 0) {
+            onOdakIslendi(durum.urunOdakIstegi)
             listeDurumu.animateScrollToItem(idx + 1)
         }
     }
@@ -275,18 +295,28 @@ private fun UrunDetayKarti(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(250.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .then(
+                        if (aktifGorselUrl != null) {
+                            Modifier.clickable {
+                                onMedyaAc(GaleriOgesi(tur = "foto", url = aktifGorselUrl, baslik = urun.tamAd))
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (aktifGorselUrl != null) {
-                    AsyncImage(
-                        model = aktifGorselUrl,
-                        contentDescription = urun.tamAd,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    Crossfade(targetState = aktifGorselUrl, label = "urunGorsel") { adres ->
+                        BalGorsel(
+                            model = adres,
+                            contentDescription = urun.tamAd,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 } else {
                     BalKavanozuAnimasyonu(
                         doluluk = 0.85f,
@@ -418,10 +448,9 @@ private fun UrunDetayKarti(
                                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
                                 .clickable { onMedyaAc(oge) },
                         ) {
-                            AsyncImage(
+                            BalGorsel(
                                 model = if (oge.tur == "video") oge.posterUrl ?: oge.url else oge.url,
                                 contentDescription = oge.alt.ifBlank { oge.baslik },
-                                contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
                             if (oge.tur == "video") {
@@ -477,10 +506,9 @@ private fun GaleriKareKarti(
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick),
     ) {
-        AsyncImage(
+        BalGorsel(
             model = if (oge.tur == "video") oge.posterUrl ?: oge.url else oge.url,
             contentDescription = oge.alt.ifBlank { oge.baslik },
-            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
         Box(
@@ -531,10 +559,15 @@ private fun MedyaOnizlemeDialog(
         onDismissRequest = onKapat,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val gorunur = remember { MutableTransitionState(false).apply { targetState = true } }
+        AnimatedVisibility(
+            visibleState = gorunur,
+            enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.94f, animationSpec = tween(260)),
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xEB140B04))
+                .background(Color(0xF2140B04))
                 .padding(16.dp),
         ) {
             IconButton(
@@ -576,14 +609,9 @@ private fun MedyaOnizlemeDialog(
                             .clip(RoundedCornerShape(18.dp)),
                     )
                 } else {
-                    AsyncImage(
+                    YakinlastirilabilirGorsel(
                         model = oge.url,
                         contentDescription = oge.alt.ifBlank { oge.baslik },
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 540.dp)
-                            .clip(RoundedCornerShape(18.dp)),
                     )
                 }
                 Spacer(Modifier.height(14.dp))
@@ -592,7 +620,61 @@ private fun MedyaOnizlemeDialog(
                     style = MaterialTheme.typography.titleMedium,
                     color = Color(0xFFF6EEDD),
                 )
+                if (oge.tur != "video") {
+                    Text(
+                        text = "İki parmakla yakınlaştırın, çift dokunarak sıfırlayın",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFE4CFAE).copy(alpha = 0.7f),
+                    )
+                }
             }
         }
+        }
+    }
+}
+
+/** Tam ekran fotoğraf: iki parmakla yakınlaştırma/kaydırma, çift dokunuşla 2x / sıfırla. */
+@Composable
+private fun YakinlastirilabilirGorsel(model: String, contentDescription: String) {
+    var olcek by remember(model) { mutableFloatStateOf(1f) }
+    var kayma by remember(model) { mutableStateOf(Offset.Zero) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 560.dp)
+            .aspectRatio(0.8f)
+            .clip(RoundedCornerShape(18.dp))
+            .pointerInput(model) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        if (olcek > 1.05f) {
+                            olcek = 1f
+                            kayma = Offset.Zero
+                        } else {
+                            olcek = 2.2f
+                        }
+                    },
+                )
+            }
+            .pointerInput(model) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    olcek = (olcek * zoom).coerceIn(1f, 5f)
+                    kayma = if (olcek <= 1.01f) Offset.Zero else kayma + pan
+                }
+            },
+    ) {
+        BalGorsel(
+            model = model,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = olcek
+                    scaleY = olcek
+                    translationX = kayma.x
+                    translationY = kayma.y
+                },
+        )
     }
 }

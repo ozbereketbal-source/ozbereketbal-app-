@@ -65,6 +65,21 @@ def dokun(metin, tam=True, son=False):
     print("bulunamadı:", metin, flush=True)
     return False
 
+def aciklamaya_dokun(parca):
+    _, xml = dugumler()
+    for m in re.finditer(r'<node ([^>]*)>', xml):
+        nit = m.group(1)
+        d = re.search(r'content-desc="([^"]*)"', nit)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', nit)
+        if d and b and parca in d.group(1):
+            x1, y1, x2, y2 = map(int, b.groups())
+            if (y2 - y1) > 300:
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                bekle(3)
+                return True
+    print("açıklama bulunamadı:", parca, flush=True)
+    return False
+
 def kaydirarak_dokun(metin, deneme=8):
     for _ in range(deneme):
         if dokun(metin):
@@ -93,6 +108,14 @@ foto("ballar")
 for i in range(5):
     kaydir()
     foto(f"ballar-{i+1}")
+
+# Tam ekran fotoğraf
+yukari_kaydir()
+kaydir(0.25)
+if aciklamaya_dokun("Bal"):
+    foto("foto-tam-ekran")
+    adb("shell", "input", "keyevent", "4")
+    bekle(2)
 
 # Sepete ürün ekle
 yukari_kaydir()

@@ -1,5 +1,7 @@
 package com.ozbereketbal.uygulama.ekran
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import android.graphics.Paint
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -74,6 +76,7 @@ fun FirsatlarEkran(
     onSepeteGit: () -> Unit,
     onSoruGonder: (String) -> Unit,
     modifier: Modifier = Modifier,
+    listeDurumu: LazyListState = rememberLazyListState(),
 ) {
     val bal = LocalBalRenkleri.current
     val azalt = LocalAzaltilmisHareket.current
@@ -84,6 +87,7 @@ fun FirsatlarEkran(
     val dilimler = durum.carkYaniti.dilimler.ifEmpty { listOf(10, 25, 50, 100, 75, 20) }
 
     LazyColumn(
+        state = listeDurumu,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),

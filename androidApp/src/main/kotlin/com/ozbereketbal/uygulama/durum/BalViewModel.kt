@@ -35,6 +35,7 @@ enum class AnaSekme(val etiket: String, val anahtar: String) {
 data class BalUiDurumu(
     val aktifSekme: AnaSekme = AnaSekme.VITRIN,
     val seciliUrunId: String? = null,
+    val urunOdakIstegi: Int = 0,
     val yukleniyor: Boolean = true,
     val katalog: KatalogYaniti = KatalogYaniti(),
     val hataMesaji: String? = null,
@@ -106,7 +107,13 @@ class BalViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun sekmeSec(sekme: AnaSekme, urunId: String? = null) {
-        _durum.update { it.copy(aktifSekme = sekme, seciliUrunId = urunId ?: it.seciliUrunId) }
+        _durum.update {
+            it.copy(
+                aktifSekme = sekme,
+                seciliUrunId = urunId ?: it.seciliUrunId,
+                urunOdakIstegi = if (urunId != null) it.urunOdakIstegi + 1 else it.urunOdakIstegi,
+            )
+        }
     }
 
     fun hedefSekmeYonlendir(anahtar: String?) {

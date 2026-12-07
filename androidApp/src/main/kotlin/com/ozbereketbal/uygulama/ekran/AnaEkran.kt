@@ -1,5 +1,7 @@
 package com.ozbereketbal.uygulama.ekran
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -71,6 +73,7 @@ import com.ozbereketbal.uygulama.efekt.BalAkanKenar
 import com.ozbereketbal.uygulama.efekt.BalDamlasiButon
 import com.ozbereketbal.uygulama.efekt.BalKavanozuAnimasyonu
 import com.ozbereketbal.uygulama.efekt.PetekArkaPlan
+import com.ozbereketbal.uygulama.efekt.BalGorsel
 import com.ozbereketbal.uygulama.tema.LocalBalRenkleri
 
 @Composable
@@ -80,11 +83,13 @@ fun AnaEkran(
     onTumBallar: () -> Unit,
     onYenile: () -> Unit,
     modifier: Modifier = Modifier,
+    listeDurumu: LazyListState = rememberLazyListState(),
 ) {
     val bal = LocalBalRenkleri.current
     val urunler = durum.katalog.urunler
 
     LazyColumn(
+        state = listeDurumu,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp),
     ) {
@@ -698,10 +703,9 @@ private fun VitrinUrunKarti(
                 contentAlignment = Alignment.Center,
             ) {
                 if (urun.gorselUrl != null) {
-                    AsyncImage(
+                    BalGorsel(
                         model = urun.gorselUrl,
                         contentDescription = urun.ad,
-                        contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {

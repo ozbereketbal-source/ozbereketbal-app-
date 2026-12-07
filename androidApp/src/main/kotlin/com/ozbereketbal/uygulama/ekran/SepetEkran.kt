@@ -1,5 +1,7 @@
 package com.ozbereketbal.uygulama.ekran
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -76,6 +78,7 @@ import com.ozbereketbal.uygulama.OzbereketbalUygulama
 import com.ozbereketbal.uygulama.durum.BalUiDurumu
 import com.ozbereketbal.uygulama.efekt.BalDamlasiButon
 import com.ozbereketbal.uygulama.efekt.BalKavanozuAnimasyonu
+import com.ozbereketbal.uygulama.efekt.BalGorsel
 import com.ozbereketbal.uygulama.tema.LocalBalRenkleri
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -99,6 +102,7 @@ fun SepetEkran(
     onDinamikRenkDegistir: (Boolean) -> Unit,
     onBallaraGit: () -> Unit,
     modifier: Modifier = Modifier,
+    listeDurumu: LazyListState = rememberLazyListState(),
 ) {
     val bal = LocalBalRenkleri.current
     val ozet = durum.sepetOzeti
@@ -119,6 +123,7 @@ fun SepetEkran(
     val yoneticiGorunur = yoneticiAlaniAcik || durum.adminGirisli
 
     LazyColumn(
+        state = listeDurumu,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -221,10 +226,9 @@ fun SepetEkran(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (s.gorselUrl != null) {
-                                        AsyncImage(
+                                        BalGorsel(
                                             model = s.gorselUrl,
                                             contentDescription = s.urun.ad,
-                                            contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxSize(),
                                         )
                                     } else {
