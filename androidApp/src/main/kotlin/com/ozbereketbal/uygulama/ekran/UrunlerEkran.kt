@@ -1,20 +1,7 @@
 package com.ozbereketbal.uygulama.ekran
 
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.AnimatedVisibility
-import android.widget.MediaController
-import android.widget.VideoView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,39 +31,30 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddShoppingCart
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
 import com.ozbereketbal.paylasilan.islem.SepetHesaplayici
 import com.ozbereketbal.paylasilan.model.GaleriOgesi
 import com.ozbereketbal.paylasilan.model.Urun
@@ -100,7 +78,8 @@ fun UrunlerEkran(
     val bal = LocalBalRenkleri.current
     val urunler = durum.katalog.urunler
     val kapsam = rememberCoroutineScope()
-    var acikGaleriOgesi by remember { mutableStateOf<GaleriOgesi?>(null) }
+    // Açık galeri: gösterilecek medya listesi ve başlangıç sırası
+    var acikGaleri by remember { mutableStateOf<Pair<List<GaleriOgesi>, Int>?>(null) }
     var galeriFiltre by remember { mutableStateOf("tumu") }
 
     // Vitrin'den bir ürüne dokunulduysa o ürüne bir kez kaydır; sekmeye
@@ -191,7 +170,7 @@ fun UrunlerEkran(
                 esik = durum.katalog.magaza.ucretsizKargoEsigi,
                 ekGaleri = durum.katalog.galeri.filter { urun.id in it.urunler },
                 onSepeteEkle = onSepeteEkle,
-                onMedyaAc = { acikGaleriOgesi = it },
+                onMedyaAc = { liste, sira -> acikGaleri = liste to sira },
             )
         }
 
@@ -247,7 +226,7 @@ fun UrunlerEkran(
                             ikili.forEach { oge ->
                                 GaleriKareKarti(
                                     oge = oge,
-                                    onClick = { acikGaleriOgesi = oge },
+                                    onClick = { acikGaleri = filtreli to filtreli.indexOf(oge) },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -259,10 +238,11 @@ fun UrunlerEkran(
         }
     }
 
-    acikGaleriOgesi?.let { secili ->
-        MedyaOnizlemeDialog(
-            oge = secili,
-            onKapat = { acikGaleriOgesi = null },
+    acikGaleri?.let { (liste, sira) ->
+        GaleriGoruntuleyici(
+            medyalar = liste,
+            baslangic = sira,
+            onKapat = { acikGaleri = null },
         )
     }
 }
@@ -275,13 +255,18 @@ private fun UrunDetayKarti(
     esik: Double?,
     ekGaleri: List<GaleriOgesi>,
     onSepeteEkle: (String, Int) -> Unit,
-    onMedyaAc: (GaleriOgesi) -> Unit,
+    onMedyaAc: (List<GaleriOgesi>, Int) -> Unit,
 ) {
     val bal = LocalBalRenkleri.current
     var seciliIdx by remember(urun.id) { mutableIntStateOf(0) }
     val boyutlar = urun.boyutlar
     val seciliBoyut = boyutlar.getOrNull(seciliIdx) ?: boyutlar.firstOrNull()
     val aktifGorselUrl = seciliBoyut?.gorselUrl ?: urun.gorselUrl
+    // Galeride gezilecek liste: önce ürünün ana fotoğrafı, sonra ürüne ait kareler ve videolar
+    val medyalar = remember(aktifGorselUrl, ekGaleri) {
+        val ana = aktifGorselUrl?.let { GaleriOgesi(tur = "foto", url = it, baslik = urun.tamAd) }
+        listOfNotNull(ana) + ekGaleri.filter { it.url != aktifGorselUrl }
+    }
 
     Card(
         modifier = Modifier
@@ -301,7 +286,7 @@ private fun UrunDetayKarti(
                     .then(
                         if (aktifGorselUrl != null) {
                             Modifier.clickable {
-                                onMedyaAc(GaleriOgesi(tur = "foto", url = aktifGorselUrl, baslik = urun.tamAd))
+                                onMedyaAc(medyalar, 0)
                             }
                         } else {
                             Modifier
@@ -446,7 +431,7 @@ private fun UrunDetayKarti(
                                 .size(width = 78.dp, height = 104.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                                .clickable { onMedyaAc(oge) },
+                                .clickable { onMedyaAc(medyalar, medyalar.indexOf(oge).coerceAtLeast(0)) },
                         ) {
                             BalGorsel(
                                 model = if (oge.tur == "video") oge.posterUrl ?: oge.url else oge.url,
@@ -547,134 +532,5 @@ private fun GaleriKareKarti(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun MedyaOnizlemeDialog(
-    oge: GaleriOgesi,
-    onKapat: () -> Unit,
-) {
-    Dialog(
-        onDismissRequest = onKapat,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        val gorunur = remember { MutableTransitionState(false).apply { targetState = true } }
-        AnimatedVisibility(
-            visibleState = gorunur,
-            enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.94f, animationSpec = tween(260)),
-        ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xF2140B04))
-                .padding(16.dp),
-        ) {
-            IconButton(
-                onClick = onKapat,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.16f)),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Kapat",
-                    tint = Color.White,
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (oge.tur == "video") {
-                    AndroidView(
-                        factory = { ctx ->
-                            VideoView(ctx).apply {
-                                setVideoPath(oge.url)
-                                setMediaController(MediaController(ctx).also { it.setAnchorView(this) })
-                                setOnPreparedListener { mp ->
-                                    mp.isLooping = true
-                                    start()
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(480.dp)
-                            .clip(RoundedCornerShape(18.dp)),
-                    )
-                } else {
-                    YakinlastirilabilirGorsel(
-                        model = oge.url,
-                        contentDescription = oge.alt.ifBlank { oge.baslik },
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = oge.baslik,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFFF6EEDD),
-                )
-                if (oge.tur != "video") {
-                    Text(
-                        text = "İki parmakla yakınlaştırın, çift dokunarak sıfırlayın",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFE4CFAE).copy(alpha = 0.7f),
-                    )
-                }
-            }
-        }
-        }
-    }
-}
-
-/** Tam ekran fotoğraf: iki parmakla yakınlaştırma/kaydırma, çift dokunuşla 2x / sıfırla. */
-@Composable
-private fun YakinlastirilabilirGorsel(model: String, contentDescription: String) {
-    var olcek by remember(model) { mutableFloatStateOf(1f) }
-    var kayma by remember(model) { mutableStateOf(Offset.Zero) }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 560.dp)
-            .aspectRatio(0.8f)
-            .clip(RoundedCornerShape(18.dp))
-            .pointerInput(model) {
-                detectTapGestures(
-                    onDoubleTap = {
-                        if (olcek > 1.05f) {
-                            olcek = 1f
-                            kayma = Offset.Zero
-                        } else {
-                            olcek = 2.2f
-                        }
-                    },
-                )
-            }
-            .pointerInput(model) {
-                detectTransformGestures { _, pan, zoom, _ ->
-                    olcek = (olcek * zoom).coerceIn(1f, 5f)
-                    kayma = if (olcek <= 1.01f) Offset.Zero else kayma + pan
-                }
-            },
-    ) {
-        BalGorsel(
-            model = model,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = olcek
-                    scaleY = olcek
-                    translationX = kayma.x
-                    translationY = kayma.y
-                },
-        )
     }
 }

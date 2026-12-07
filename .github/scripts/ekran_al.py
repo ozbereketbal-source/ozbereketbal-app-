@@ -113,7 +113,13 @@ for i in range(5):
 yukari_kaydir()
 kaydir(0.25)
 if aciklamaya_dokun("Bal"):
-    foto("foto-tam-ekran")
+    foto("galeri-1")
+    adb("shell", "input", "swipe", str(int(W * 0.85)), str(H // 2), str(int(W * 0.15)), str(H // 2), "250")
+    bekle(3)
+    foto("galeri-2")
+    adb("shell", "input", "swipe", str(int(W * 0.85)), str(H // 2), str(int(W * 0.15)), str(H // 2), "250")
+    bekle(3)
+    foto("galeri-3")
     adb("shell", "input", "keyevent", "4")
     bekle(2)
 
